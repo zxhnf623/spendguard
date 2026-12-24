@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SpendGuard — budget guardrails for Stellar AI agents</title>
+<style>
+  :root { color-scheme: dark; --bg:#0b1020; --card:#151b31; --line:#26304f; --txt:#e8ecf8; --mut:#93a0c2; --acc:#5eead4; --warn:#fbbf24; --bad:#f87171; }
+  * { box-sizing:border-box; } body { margin:0; font:15px/1.5 system-ui,sans-serif; background:var(--bg); color:var(--txt); }
+  main { max-width:980px; margin:0 auto; padding:28px 18px 60px; }
+  h1 { font-size:28px; margin:0 0 4px; } .sub { color:var(--mut); margin:0 0 22px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:14px; margin-bottom:14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; }
+  .card h2 { font-size:13px; text-transform:uppercase; letter-spacing:.08em; color:var(--mut); margin:0 0 10px; }
+  .big { font-size:26px; font-weight:700; } .mono { font-family:ui-monospace,monospace; font-size:12px; word-break:break-all; color:var(--mut); }
+  button { background:var(--acc); color:#04241d; border:0; border-radius:9px; padding:8px 14px; font-weight:600; cursor:pointer; }
+  button.ghost { background:transparent; color:var(--txt); border:1px solid var(--line); }
+  button.danger { background:var(--bad); color:#2a0606; }
+  input, select { background:#0d1330; color:var(--txt); border:1px solid var(--line); border-radius:9px; padding:8px 10px; width:100%; margin:4px 0 10px; }
+  label { font-size:13px; color:var(--mut); }
+  table { width:100%; border-collapse:collapse; font-size:13px; } td,th { padding:7px 6px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+  .pill { display:inline-block; padding:1px 8px; border-radius:99px; font-size:12px; font-weight:600; }
+  .executed { background:#064e3b; color:#6ee7b7; } .denied,.human_rejected,.execution_failed { background:#4c0519; color:#fda4af; }
+  .pending_approval,.human_approved { background:#451a03; color:#fcd34d; } .frozen,.unfrozen,.policy_updated { background:#1e293b; color:#cbd5e1; }
+  a { color:var(--acc); } .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  #msg { min-height:22px; color:var(--warn); }
+</style>
+</head>
+<body>
+<main>
+  <h1>🛡️ SpendGuard</h1>
+  <p class="sub">Budget guardrails for Stellar AI agents — policy decides, Stellar executes, everything is audited. <b>Testnet</b> demo.</p>
+  <div class="grid">
+    <div class="card"><h2>Agent wallet balance</h2><div class="big" id="balance">…</div><div class="mono" id="wallet"></div></div>
+    <div class="card"><h2>Spent today / daily budget</h2><div class="big" id="spent">…</div><div class="mono" id="budget"></div></div>
+    <div class="card"><h2>Policy</h2><div id="policy" class="mono">…</div></div>
+    <div class="card"><h2>Emergency freeze</h2><div class="big" id="frozenState">…</div>
+      <div class="row"><button class="danger" onclick="freeze(true)">Freeze wallet</button>
+      <button class="ghost" onclick="freeze(false)">Unfreeze</button></div></div>
+  </div>
+
+  <div class="grid">
+    <div class="card"><h2>Simulate an agent payment request</h2>
+      <label>Destination</label>
+      <select id="destKind" onchange="syncDest()">
+        <option value="whitelisted">Whitelisted demo recipient</option>
+        <option value="stranger">Random stranger (not whitelisted)</option>
+        <option value="custom">Custom address…</option>
+      </select>
+      <input id="dest" class="mono">
+      <label>Amount (XLM)</label><input id="amount" value="2">
+      <label>Purpose</label><input id="purpose" value="pay for API credits">
+      <button onclick="requestPayment()">Agent: request payment</button>
+      <p id="msg"></p>
+    </div>
+    <div class="card"><h2>Pending human approvals</h2><div id="pending">None</div></div>
+  </div>
+
+  <div class="card"><h2>Audit log (every decision)</h2>
+    <table><thead><tr><th>Time</th><th>Event</th><th>Amount</th><th>Details</th></tr></thead>
+    <tbody id="audit"></tbody></table>
+  </div>
+</main>
+<script>
+let S = null;
+const $ = id => document.getElementById(id);
+const short = a => a ? a.slice(0,6)+'…'+a.slice(-4) : '';
+function syncDest(){
+  const k = $('destKind').value;
+  if(k==='whitelisted') $('dest').value = S.demoRecipient;
+  if(k==='stranger') $('dest').value = 'G' + 'A'.repeat(55);
+}
+async function load(){
+  S = await (await fetch('/api/state')).json();
+  $('balance').textContent = Number(S.balanceXlm).toLocaleString() + ' XLM';
+  $('wallet').textContent = S.wallet;
+  $('spent').textContent = S.spentTodayXlm + ' XLM';
+  $('budget').textContent = 'of ' + S.policy.dailyBudgetXlm + ' XLM / day';
+  $('policy').innerHTML =
+    'per-tx limit: <b>'+S.policy.perTxLimitXlm+' XLM</b><br>' +
+    'human approval above: <b>'+S.policy.approvalThresholdXlm+' XLM</b><br>' +
+    'whitelist: ' + S.policy.whitelist.map(short).join(', ');
+  $('frozenState').textContent = S.policy.frozen ? '🧊 FROZEN' : 'Active';
+  if(!$('dest').value) syncDest();
+  $('pending').innerHTML = S.pending.length ? S.pending.map(p =>
+    '<p><b>'+p.amountXlm+' XLM</b> → <span class="mono">'+short(p.to)+'</span><br>'+(p.purpose||'')+
+    '<br><button onclick="act(\'/api/approve\',\''+p.id+'\')">Approve &amp; pay</button> '+
+    '<button class="ghost" onclick="act(\'/api/reject\',\''+p.id+'\')">Reject</button></p>').join('')
+    : 'None';
+  $('audit').innerHTML = S.audit.map(e =>
+    '<tr><td>'+e.ts.replace('T',' ').slice(0,19)+'</td>' +
+    '<td><span class="pill '+e.event+'">'+e.event+'</span></td>' +
+    '<td>'+(e.amountXlm ? e.amountXlm+' XLM' : '')+'</td>' +
+    '<td>'+(e.purpose||'')+' '+(e.reasons?e.reasons.join('; '):'')+
+    (e.txHash ? ' <a target="_blank" href="https://stellar.expert/explorer/testnet/tx/'+e.txHash+'">tx '+e.txHash.slice(0,10)+'…</a>' : '')+
+    (e.error ? ' '+e.error : '')+'</td></tr>').join('');
+}
+async function post(path, body){
+  const r = await (await fetch(path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)})).json();
+  $('msg').textContent = r.status ? r.status + (r.reasons ? ': '+r.reasons.join('; ') : '') + (r.txHash ? ' tx '+r.txHash.slice(0,12)+'…' : '') : JSON.stringify(r);
+  await load(); return r;
+}
+const requestPayment = () => post('/api/request', {to:$('dest').value.trim(), amountXlm:$('amount').value.trim(), purpose:$('purpose').value});
+const act = (path,id) => post(path,{id});
+const freeze = f => post('/api/freeze',{frozen:f});
+load(); setInterval(load, 5000);
+</script>
+</body>
+</html>
