@@ -2,6 +2,27 @@
 
 **Agents can pay now. SpendGuard makes sure they can't pay *wrong*.**
 
+## Demo (80 seconds, real testnet payments)
+
+[![SpendGuard dashboard — 7 XLM held for human approval](docs/screenshots/02-pending-approval.png)](docs/demo.mp4)
+
+**[▶ Watch the demo video](docs/demo.mp4)** — recorded live against the
+dashboard on Stellar testnet: a 2 XLM payment auto-approved and paid
+([tx `d438a2ef…645a34`](https://stellar.expert/explorer/testnet/tx/d438a2ef1601a768a768af774a08a1046714126353c1b74bfc72ee0579645a34)),
+a 7 XLM payment held for a human, approved, re-checked and paid
+([tx `0dc0a904…c6a90d2`](https://stellar.expert/explorer/testnet/tx/0dc0a90434a1f4bb8be604bebe0c82019bd85d47d5ad0b16c448bb057c6a90d2)),
+a stranger payee and a 50 XLM over-limit payment denied, an identical repeat
+held as a possible duplicate, and the emergency freeze stopping everything —
+each decision in the hash-chained audit log.
+
+| Dashboard & policy | Held for human approval |
+|---|---|
+| ![Dashboard with policy limits](docs/screenshots/01-dashboard.png) | ![7 XLM pending human approval](docs/screenshots/02-pending-approval.png) |
+| **Human approved & paid** | **Denied / duplicate held** |
+| ![Human-approved payment executed](docs/screenshots/03-human-approved.png) | ![Stranger and over-limit denied, duplicate held](docs/screenshots/04-denied-and-duplicate.png) |
+| **Emergency freeze & audit log** | |
+| ![Frozen wallet and audit log](docs/screenshots/05-frozen-audit-log.png) | |
+
 Stellar shipped agent payments (x402 / MPP) in 2026, so an AI agent can hold a
 wallet and pay for APIs, data and services by itself. But nobody sane hands an
 agent an unrestricted wallet: one prompt injection, one retry loop, one
@@ -66,6 +87,8 @@ Whitelisted demo payee: `GDXEFCEKBQZZQ7BQA4EQXLTOTZ66JJ7DH6HPHLSAEIVEH6VUBOFXX46
 
 | Scenario | Result | Transaction |
 |---|---|---|
+| 2 XLM to whitelisted payee (demo recording, 2026-12-25) | auto-approved by policy, paid | [`d438a2ef…5a34`](https://stellar.expert/explorer/testnet/tx/d438a2ef1601a768a768af774a08a1046714126353c1b74bfc72ee0579645a34) |
+| 7 XLM to whitelisted payee (demo recording, 2026-12-25) | held → human approved → paid | [`0dc0a904…90d2`](https://stellar.expert/explorer/testnet/tx/0dc0a90434a1f4bb8be604bebe0c82019bd85d47d5ad0b16c448bb057c6a90d2) |
 | 2 XLM to whitelisted payee (under threshold) | auto-approved by policy, paid | [`881c1eab…e1b7`](https://stellar.expert/explorer/testnet/tx/881c1eaba5d8ce886cc2479a5527dba6c8450d77402307809e4cede5a332e1b7) (ledger 6421406) |
 | 7 XLM to whitelisted payee (above 5 XLM threshold) | held → human approved → paid | [`4afd98ab…b1dc`](https://stellar.expert/explorer/testnet/tx/4afd98ab79fde2447a2690e58afd2b733ce2778a53d6c4dfc53f0850ded6b1dc) (ledger 6421407) |
 | 1 XLM to non-whitelisted address | denied, no transaction | — |
