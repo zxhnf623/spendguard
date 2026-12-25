@@ -6,8 +6,8 @@
 
 [![SpendGuard dashboard — 7 XLM held for human approval](docs/screenshots/02-pending-approval.png)](docs/demo.mp4)
 
-**[▶ Watch the demo video](docs/demo.mp4)** — recorded live against the
-dashboard on Stellar testnet: a 2 XLM payment auto-approved and paid
+**[▶ Watch the demo video](docs/demo.mp4)** (English narration + captions) —
+recorded live against the dashboard on Stellar testnet: a 2 XLM payment auto-approved and paid
 ([tx `d438a2ef…645a34`](https://stellar.expert/explorer/testnet/tx/d438a2ef1601a768a768af774a08a1046714126353c1b74bfc72ee0579645a34)),
 a 7 XLM payment held for a human, approved, re-checked and paid
 ([tx `0dc0a904…c6a90d2`](https://stellar.expert/explorer/testnet/tx/0dc0a90434a1f4bb8be604bebe0c82019bd85d47d5ad0b16c448bb057c6a90d2)),
